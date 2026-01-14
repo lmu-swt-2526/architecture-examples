@@ -7,6 +7,56 @@ package some.api;
 record PaymentRequest(
     String cardNumber;
     String cvv;
+    double amount;
+    String currency;
+) {} // in der API definiert
+
+package our.payment.system;
+import some.api.PaymentRequest;
+
+@Path("/checkout")
+public class CheckoutResource {
+    
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response checkout(PaymentRequest request) {
+        // Direkte Nutzung des API-Typs
+        validatePayment(request);
+        processOrder(request);
+        sendConfirmation(request);
+        return Response.ok().build();
+    }
+    
+    void validatePayment(PaymentRequest payment) {
+        if (payment.amount() < 0) {
+            throw new IllegalArgumentException();
+        }
+        if (payment.currency() == null) {
+            throw new IllegalArgumentException();
+        }
+    }
+    
+    void processOrder(PaymentRequest payment) {
+        Order order = new Order();
+        order.total = payment.amount();  // Logik nutzt amount
+        orderRepository.save(order);
+    }
+    
+    void sendConfirmation(PaymentRequest payment) {
+        email.send("Bezahlt: " + payment.amount() + " " + payment.currency());
+    }
+}
+```
+
+## Entkopplung: Eigene Typen pro System
+
+Negativbeispiel:
+
+```java
+package some.api;
+record PaymentRequest(
+    String cardNumber;
+    String cvv;
     long amountInCent;
     String currency;
 ) {} // in der API definiert
